@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyReverse,
+  combineDirections,
+  isDriveLine,
+  type Direction,
   clampObstacle,
   clampSpeed,
   effectiveSpeed,
@@ -8,6 +11,33 @@ import {
   toBytes,
   CommandError,
 } from './commands';
+
+describe('diagonals', () => {
+  const drive = (dir: Direction, reversed = false) =>
+    encodeCommand({ kind: 'drive', dir, speed: 700 }, { reversed });
+
+  it('adds the side to curve towards', () => {
+    expect(drive('forward-left')).toBe('w700,l\n');
+    expect(drive('forward-right')).toBe('w700,r\n');
+    expect(drive('backward-left')).toBe('s700,l\n');
+    expect(drive('backward-right')).toBe('s700,r\n');
+  });
+
+  it('on reversed wheels swaps travel but keeps the side', () => {
+    expect(drive('forward-left', true)).toBe('s700,l\n');
+  });
+
+  it('counts as a drive line, so a stale one is never sent after a stop', () => {
+    expect(isDriveLine('w700,l\n')).toBe(true);
+    expect(isDriveLine('f10,700\n')).toBe(false);
+  });
+
+  it('combines travel and side', () => {
+    expect(combineDirections('forward', 'left')).toBe('forward-left');
+    expect(combineDirections(null, 'right')).toBe('right');
+    expect(combineDirections(null, null)).toBeNull();
+  });
+});
 
 describe('encodeCommand', () => {
   it('encodes drive letters with speed and newline', () => {

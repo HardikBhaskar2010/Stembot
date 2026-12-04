@@ -97,10 +97,14 @@ export const en = {
     backward: 'Back',
     left: 'Spin left',
     right: 'Spin right',
+    forwardLeft: 'Forward left',
+    forwardRight: 'Forward right',
+    backwardLeft: 'Back left',
+    backwardRight: 'Back right',
     holdSuffix: 'hold to drive',
     keyboardTitle: 'Keyboard',
     keyboardBody:
-      'W A S D or arrows to drive · Q / E speed · Space stops everything · Ctrl K commands',
+      'W A S D or arrows to drive, two together for diagonals · Q / E speed · Space stops everything · Ctrl K commands',
     gotIt: 'Got it',
   },
   radar: {

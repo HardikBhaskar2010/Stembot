@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
-import type { Direction } from '../protocol/commands';
+import { combineDirections, type Direction } from '../protocol/commands';
 import { SPEED_STEP } from '../protocol/constants';
 import { useGarage } from '../store/garage';
 import { hold, release, stopAll } from './fleet';
 
-const KEYMAP: Record<string, Direction> = {
+const KEYMAP: Record<string, 'forward' | 'backward' | 'left' | 'right'> = {
   KeyW: 'forward',
   ArrowUp: 'forward',
   KeyS: 'backward',
@@ -35,7 +35,8 @@ function isTyping(el: EventTarget | null): boolean {
 
 /**
  * Desktop driving: WASD / arrows hold, Q/E change speed by 100, Space stops everything.
- * The most recently pressed key wins; releasing it falls back to any key still held, else stop.
+ * W or S together with A or D drives diagonally. Between opposite keys the most recently pressed
+ * wins; releasing it falls back to any key still held, else stop.
  */
 export function useDriveKeys(targets: string[], onDirection?: (dir: Direction | null) => void) {
   const held = useRef<string[]>([]);
@@ -48,11 +49,14 @@ export function useDriveKeys(targets: string[], onDirection?: (dir: Direction | 
 
   useEffect(() => {
     const apply = () => {
-      const top = held.current.at(-1);
-      const dir = top ? KEYMAP[top] : undefined;
+      const dirs = held.current.map((k) => KEYMAP[k]);
+      const dir = combineDirections(
+        dirs.findLast((d) => d === 'forward' || d === 'backward') ?? null,
+        dirs.findLast((d) => d === 'left' || d === 'right') ?? null,
+      );
       if (dir) hold(targetsRef.current, dir);
       else release(targetsRef.current);
-      cbRef.current?.(dir ?? null);
+      cbRef.current?.(dir);
     };
 
     const onDown = (e: KeyboardEvent) => {

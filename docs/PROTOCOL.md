@@ -1,6 +1,6 @@
 # STEMBOT car protocol (app side)
 
-Source of truth: firmware v2.3 (`stembot_fw_boardA.ts`, `stembot_fw_boardB.ts` in the repo root) and the GATT log from the real car (Nov 2026). Code: `src/protocol/`.
+Source of truth: firmware v2.0 silent (`stembot_fw_boardA.ts`, `stembot_fw_boardB.ts` in the repo root; reverted from v2.3 on Dec 4 2026, so the v2.1 to v2.3 sections below describe commit `dcd17e8`) and the GATT log from the real car (Nov 2026). Code: `src/protocol/`.
 
 ## Link
 
@@ -23,6 +23,7 @@ One command per write, ending in `\n`, at most 20 bytes.
 | `s<speed>` | backward | holding back |
 | `a<speed>` | spin left | holding left / spin pulse |
 | `d<speed>` | spin right | holding right / spin pulse |
+| `w<speed>,l` / `,r`, `s<speed>,l` / `,r` | diagonal: curve to that side (the wheel on that side runs at 40%). Added to silent v2.0 on Dec 4 2026; older firmware should drive straight | two keys, a joystick corner or a corner arrow |
 | `x` | stop | release, STOP, blur, tab hidden, app pause, lock, disconnect, and on lift only for cars with "Stop when lifted" on |
 | `?` | capability query; car replies `C:<version>,<hasUltrasonic>,<hasHorn>` | once after connecting |
 | `h`, `l` | honk, locate | only if the car answered `?` with `hasHorn=1` |

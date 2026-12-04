@@ -7,7 +7,14 @@ import {
   SPEED_MIN,
 } from './constants';
 
-export type Direction = 'forward' | 'backward' | 'left' | 'right';
+type Travel = 'forward' | 'backward';
+type Side = 'left' | 'right';
+export type Direction = Travel | Side | `${Travel}-${Side}`;
+
+/** Travel plus a side is a diagonal; one alone is itself. */
+export function combineDirections(travel: Travel | null, side: Side | null): Direction | null {
+  return travel && side ? `${travel}-${side}` : (travel ?? side);
+}
 
 export type CarCommand =
   | { kind: 'drive'; dir: Direction; speed: number }
@@ -45,13 +52,27 @@ const LETTER: Record<Direction, string> = {
   backward: 's',
   left: 'a',
   right: 'd',
+  'forward-left': 'w',
+  'forward-right': 'w',
+  'backward-left': 's',
+  'backward-right': 's',
 };
+
+/** Diagonals name the slower wheel: `w700,l`. Firmware without them drives straight. */
+function curveSuffix(dir: Direction): string {
+  if (dir.endsWith('-left')) return ',l';
+  return dir.endsWith('-right') ? ',r' : '';
+}
 
 const MIRROR: Record<Direction, Direction> = {
   forward: 'backward',
   backward: 'forward',
   left: 'right',
   right: 'left',
+  'forward-left': 'backward-left',
+  'forward-right': 'backward-right',
+  'backward-left': 'forward-left',
+  'backward-right': 'forward-right',
 };
 
 /**
@@ -87,7 +108,7 @@ export function encodeCommand(cmd: CarCommand, opts: { reversed?: boolean } = {}
   switch (cmd.kind) {
     case 'drive': {
       const dir = applyReverse(cmd.dir, opts.reversed ?? false);
-      return `${LETTER[dir]}${clampSpeed(cmd.speed)}\n`;
+      return `${LETTER[dir]}${clampSpeed(cmd.speed)}${curveSuffix(dir)}\n`;
     }
     case 'stop':
       return 'x\n';
@@ -133,5 +154,5 @@ export function toBytes(line: string): Uint8Array {
 }
 
 export function isDriveLine(line: string): boolean {
-  return /^[wsad]\d*\n$/.test(line);
+  return /^[wsad]\d*(,[lr])?\n$/.test(line);
 }

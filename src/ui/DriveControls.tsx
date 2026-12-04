@@ -1,8 +1,17 @@
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowDownLeft,
+  ArrowDownRight,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ArrowUpLeft,
+  ArrowUpRight,
+} from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { t } from '../i18n/en';
 import { haptic } from '../platform/feedback';
-import type { Direction } from '../protocol/commands';
+import { combineDirections, type Direction } from '../protocol/commands';
 
 interface DriveInput {
   onHold: (dir: Direction) => void;
@@ -11,9 +20,11 @@ interface DriveInput {
 }
 
 const DEADZONE = 0.22;
+/** sin 22.5 degrees: splits the stick into eight equal sectors. */
+const SECTOR = 0.383;
 
 /**
- * Joystick for the left thumb. Four directions only (the firmware has w/s/a/d).
+ * Joystick for the left thumb. Eight directions: diagonals curve.
  * Any way the finger leaves (up, cancel, lost capture, unmount) releases = stop.
  */
 export function Joystick({ onHold, onRelease, disabled }: DriveInput) {
@@ -49,9 +60,12 @@ export function Joystick({ onHold, onRelease, disabled }: DriveInput) {
     }
     setKnob({ x, y });
     let next: Direction | null = null;
-    if (Math.hypot(x, y) > DEADZONE) {
-      next =
-        Math.abs(y) >= Math.abs(x) ? (y < 0 ? 'forward' : 'backward') : x < 0 ? 'left' : 'right';
+    const reach = Math.hypot(x, y);
+    if (reach > DEADZONE) {
+      next = combineDirections(
+        Math.abs(y) > SECTOR * reach ? (y < 0 ? 'forward' : 'backward') : null,
+        Math.abs(x) > SECTOR * reach ? (x < 0 ? 'left' : 'right') : null,
+      );
     }
     if (next !== current.current) {
       current.current = next;
@@ -113,15 +127,27 @@ export function Joystick({ onHold, onRelease, disabled }: DriveInput) {
 const PAD: {
   dir: Direction;
   icon: typeof ArrowUp;
-  key: 'forward' | 'backward' | 'left' | 'right';
+  key:
+    | 'forward'
+    | 'backward'
+    | 'left'
+    | 'right'
+    | 'forwardLeft'
+    | 'forwardRight'
+    | 'backwardLeft'
+    | 'backwardRight';
 }[] = [
+  { dir: 'forward-left', icon: ArrowUpLeft, key: 'forwardLeft' },
   { dir: 'forward', icon: ArrowUp, key: 'forward' },
+  { dir: 'forward-right', icon: ArrowUpRight, key: 'forwardRight' },
   { dir: 'left', icon: ArrowLeft, key: 'left' },
   { dir: 'right', icon: ArrowRight, key: 'right' },
+  { dir: 'backward-left', icon: ArrowDownLeft, key: 'backwardLeft' },
   { dir: 'backward', icon: ArrowDown, key: 'backward' },
+  { dir: 'backward-right', icon: ArrowDownRight, key: 'backwardRight' },
 ];
 
-/** Arrow pad: four hold buttons. Keyboard: Enter holds while pressed. */
+/** Arrow pad: eight hold buttons. Keyboard: Enter holds while pressed. */
 export function ArrowPad({ onHold, onRelease, disabled }: DriveInput) {
   const [pressed, setPressed] = useState<Direction | null>(null);
   const pressedRef = useRef<Direction | null>(null);

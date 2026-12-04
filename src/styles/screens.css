@@ -672,6 +672,26 @@
     inset -18px 0 28px -16px rgb(var(--signal-rgb) / 0.55),
     var(--glass-shadow);
 }
+.joystick--forward-left {
+  box-shadow:
+    inset 13px 13px 28px -16px rgb(var(--signal-rgb) / 0.55),
+    var(--glass-shadow);
+}
+.joystick--forward-right {
+  box-shadow:
+    inset -13px 13px 28px -16px rgb(var(--signal-rgb) / 0.55),
+    var(--glass-shadow);
+}
+.joystick--backward-left {
+  box-shadow:
+    inset 13px -13px 28px -16px rgb(var(--signal-rgb) / 0.55),
+    var(--glass-shadow);
+}
+.joystick--backward-right {
+  box-shadow:
+    inset -13px -13px 28px -16px rgb(var(--signal-rgb) / 0.55),
+    var(--glass-shadow);
+}
 
 .joystick--disabled {
   opacity: 0.4;
@@ -689,13 +709,16 @@
 /* Arrow pad */
 .arrowpad {
   display: grid;
-  grid-template-columns: repeat(3, var(--target-drive));
+  /* Shrinks to its column on narrow phones, so the quick commands never cover a button. */
+  width: 100%;
+  max-width: calc(3 * var(--target-drive) + 2 * var(--s-2));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: repeat(3, var(--target-drive));
   gap: var(--s-2);
   grid-template-areas:
-    '. f .'
+    'fl f fr'
     'l . r'
-    '. b .';
+    'bl b br';
 }
 
 .arrowpad__btn {
@@ -728,10 +751,22 @@
 .arrowpad__btn--backward {
   grid-area: b;
 }
+.arrowpad__btn--forward-left {
+  grid-area: fl;
+}
+.arrowpad__btn--forward-right {
+  grid-area: fr;
+}
+.arrowpad__btn--backward-left {
+  grid-area: bl;
+}
+.arrowpad__btn--backward-right {
+  grid-area: br;
+}
 
 @media (max-width: 400px) {
   .arrowpad {
-    grid-template-columns: repeat(3, 56px);
+    gap: var(--s-1);
     grid-template-rows: repeat(3, 56px);
   }
 }

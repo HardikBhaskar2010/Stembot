@@ -155,6 +155,32 @@ test.describe('safety: every way out sends stop', () => {
     expect(await lastLine(page, CAR1)).toBe('x');
   });
 
+  test('diagonals: two keys and the joystick corner curve, letting go sends x', async ({
+    page,
+  }) => {
+    await page.keyboard.down('w');
+    await page.keyboard.down('a');
+    await page.waitForTimeout(250);
+    expect(await lastLine(page, CAR1)).toMatch(/^w\d+,l$/);
+    await page.keyboard.up('a'); // back to straight
+    await page.waitForTimeout(250);
+    expect(await lastLine(page, CAR1)).toMatch(/^w\d+$/);
+    await page.keyboard.up('w');
+    await page.waitForTimeout(150);
+    expect(await lastLine(page, CAR1)).toBe('x');
+
+    const box = await page.locator('.joystick').boundingBox();
+    if (!box) throw new Error('no joystick');
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.8, { steps: 4 });
+    await page.waitForTimeout(250);
+    expect(await lastLine(page, CAR1)).toMatch(/^s\d+,r$/);
+    await page.mouse.up();
+    await page.waitForTimeout(150);
+    expect(await lastLine(page, CAR1)).toBe('x');
+  });
+
   test('window blur while driving sends x', async ({ page }) => {
     await page.keyboard.down('w');
     await page.waitForTimeout(300);

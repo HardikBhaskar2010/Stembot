@@ -259,7 +259,7 @@ export class MockTransport implements CarTransport {
       sim.rxLog.push(line);
       if (sim.rxLog.length > 200) sim.rxLog.shift();
       const letter = line[0];
-      const arg = Number(line.slice(1));
+      const arg = Number(line.slice(1).split(',')[0]); // "w700,l" = speed 700
       if (letter === 'x' || letter === ' ') {
         this.endStep(sim, 'x');
         sim.motion = 'x';
