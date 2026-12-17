@@ -84,10 +84,10 @@ Where it works:
 
 | App | ESP robot |
 |---|---|
-| Android app (APK) | yes, after rebuilding the APK with this change |
+| Android app (APK) | should work, **not tested on a phone yet**. Rebuild it with `npm run cap:android` (or `npx cap sync android` before Gradle) so the new settings get in |
 | `npm run dev` on a computer, open http://localhost:5173 | yes (the computer must be on the robot's Wi-Fi) |
 | Hosted web app on an `https://` address | **no**: browsers block `ws://` from `https://` pages |
-| iPhone app | should work (local-network permission added), not tested |
+| iPhone app | not tested (local-network permission added, but iOS may still block `ws://`) |
 
 The blue LED on the NodeMCU is on while a phone is connected.
 
