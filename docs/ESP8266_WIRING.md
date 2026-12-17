@@ -8,6 +8,8 @@ Firmware: [`esp8266/stembot_esp8266/stembot_esp8266.ino`](../esp8266/stembot_esp
 
 ## 1. Pin table (NodeMCU → L298N)
 
+Using two drivers? Read this section and section 2, then section 2b.
+
 | NodeMCU pin | GPIO | Goes to | Does |
 |---|---|---|---|
 | **D1** | GPIO5 | L298N **IN1** | left motors forward |
@@ -40,6 +42,28 @@ The two motors on each side are wired **in parallel** (both red wires together, 
 | **OUT3, OUT4** | right front + right rear |
 
 If one wheel turns the opposite way from its partner on the same side, swap **that motor's** two wires. If a whole side goes the wrong way, swap that side's wires on OUT1/OUT2 or OUT3/OUT4, or set `FLIP_LEFT` / `FLIP_RIGHT` to `true` in the firmware. If "spin left" spins right, set `SWAP_SIDES = true`.
+
+## 2b. Using two L298N drivers (one motor per channel)
+
+One L298N is enough for 4 TT motors (each motor draws well under the 2 A a channel can give), so the simple build above uses one and keeps the second as a spare. If you want to use both, give every motor its own channel. The NodeMCU still only needs **4 pins**: the second driver's inputs are wired to the **same** pins as the first, and the firmware doesn't change.
+
+| | Driver A (front) | Driver B (rear) |
+|---|---|---|
+| IN1 | D1 | D1 (same wire, joined) |
+| IN2 | D2 | D2 |
+| IN3 | D5 | D5 |
+| IN4 | D6 | D6 |
+| OUT1, OUT2 | left **front** motor | left **rear** motor |
+| OUT3, OUT4 | right **front** motor | right **rear** motor |
+| ENA, ENB jumpers | on | on |
+| +12V | battery + (after the switch) | battery + (after the switch) |
+| GND | battery −, NodeMCU GND | battery −, joined to driver A GND |
+| +5V | **NodeMCU VIN** | **leave unconnected** |
+
+- Join each NodeMCU pin to both drivers with a short jumper from driver A's pin to driver B's pin (or a Y split).
+- **All grounds must be joined:** battery −, driver A GND, driver B GND, NodeMCU GND.
+- Only **one** driver's +5V goes to the NodeMCU. Never connect the two drivers' +5V terminals to each other.
+- If a single wheel turns the wrong way, swap that motor's two wires on its driver.
 
 ## 3. Power
 
