@@ -1,5 +1,5 @@
 /*
- * STEMBOT ESP8266 robot firmware, v1.0
+ * STEMBOT ESP8266 robot firmware, v1.1 (soft start, gentler spins)
  *
  * Board : NodeMCU V3 (ESP8266, CH340 USB). Arduino board setting: "NodeMCU 1.0 (ESP-12E Module)".
  * Driver: L298N (IN1..IN4, ENA/ENB jumpers left ON so the IN pins carry the speed PWM).
@@ -67,6 +67,15 @@ static const int MAX_DUTY = 650;
 // Lowest duty that still makes the wheels turn on the floor (app speed 200 maps to this).
 static const int MIN_DUTY = 300;
 
+// Spinning on the spot drags all 4 tyres sideways and pulls the most current. That current
+// can pull the battery voltage down far enough to reset the NodeMCU. Spins run at this
+// percentage of the drive speed. Lower it if the board still resets when turning.
+static const int SPIN_PERCENT = 70;
+// Soft start: motor power changes by at most RAMP_STEP every RAMP_MS (0 to full in ~0.15 s),
+// so the motors never all jump to full current at once. Stopping is always instant.
+static const int RAMP_STEP = 45;
+static const uint32_t RAMP_MS = 10;
+
 // ----------------------------------------------------------------------------------------
 // Protocol constants (keep in step with the app, docs/PROTOCOL.md)
 // ----------------------------------------------------------------------------------------
@@ -86,6 +95,9 @@ int8_t activeClient = -1;       // only one phone drives at a time; the newest o
 uint32_t lastDriveAt = 0;
 bool moving = false;
 uint32_t lastTelemetryAt = 0;
+uint32_t lastRampAt = 0;
+int targetLeft = 0, targetRight = 0; // where the motors are heading
+int nowLeft = 0, nowRight = 0;       // what they get right now (ramped)
 
 // Signed duty: + forward, - backward, 0 coast.
 static void driveSide(uint8_t pinFwd, uint8_t pinBack, int duty) {
@@ -115,9 +127,26 @@ static void setWheels(int left, int right) {
   driveSide(PIN_IN3, PIN_IN4, right);
 }
 
+// Instant stop: no ramp, safety first.
 static void stopMotors() {
+  targetLeft = targetRight = nowLeft = nowRight = 0;
   setWheels(0, 0);
   moving = false;
+}
+
+static int stepToward(int now, int target) {
+  if (now < target) return min(now + RAMP_STEP, target);
+  if (now > target) return max(now - RAMP_STEP, target);
+  return now;
+}
+
+static void rampMotors() {
+  const int l = stepToward(nowLeft, targetLeft);
+  const int r = stepToward(nowRight, targetRight);
+  if (l == nowLeft && r == nowRight) return;
+  nowLeft = l;
+  nowRight = r;
+  setWheels(nowLeft, nowRight);
 }
 
 // App speed 200..1023 -> motor duty MIN_DUTY..MAX_DUTY.
@@ -165,7 +194,8 @@ static void handleLine(uint8_t client, const char *line) {
     return;
   }
 
-  const int duty = dutyFor(speed);
+  int duty = dutyFor(speed);
+  if (letter == 'a' || letter == 'd') duty = duty * SPIN_PERCENT / 100;
   int left = 0, right = 0;
   switch (letter) {
     case 'w': left = duty; right = duty; break;
@@ -176,7 +206,8 @@ static void handleLine(uint8_t client, const char *line) {
   if (curve == 'l' && (letter == 'w' || letter == 's')) left = left * CURVE_PERCENT / 100;
   if (curve == 'r' && (letter == 'w' || letter == 's')) right = right * CURVE_PERCENT / 100;
 
-  setWheels(left, right);
+  targetLeft = left;
+  targetRight = right;
   moving = true;
   lastDriveAt = millis();
 }
@@ -274,7 +305,9 @@ void setup() {
   analogWriteFreq(1000);
 
   Serial.begin(115200);
-  Serial.println("\nSTEMBOT ESP8266 v1.0");
+  Serial.println("\nSTEMBOT ESP8266 v1.1");
+  // If this line shows up again while driving, the board reset: a power dip (see wiring guide).
+  Serial.printf("Reset reason: %s\n", ESP.getResetReason().c_str());
 
   startWifi();
   ws.begin();
@@ -288,6 +321,10 @@ void loop() {
   const uint32_t now = millis();
 
   if (moving && now - lastDriveAt > WATCHDOG_MS) stopMotors();
+  if (now - lastRampAt >= RAMP_MS) {
+    lastRampAt = now;
+    rampMotors();
+  }
 
   // Telemetry in the micro:bit format: no distance sensor, no IR, never lifted.
   if (activeClient >= 0 && now - lastTelemetryAt >= TELEMETRY_MS) {
