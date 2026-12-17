@@ -98,3 +98,9 @@ v2.3 therefore:
 - `USE_SOUND = 0` (changed Nov 25 2026): with sound on, Car A still crashed with a loud beep every time it connected (OBSERVED from both the phone app and the Raspberry Pi), so the cars are now silent. The `C:` reply reports hasHorn 0 (`C:2.3,1,0,1,0`), and the app hides honk and car sounds. `pins.setAudioPinEnabled(false)` still runs, so audio can never reach the P0 wheel pin.
 - Pairing: a project left on MakeCode's default "JustWorks pairing" only advertises to devices it has paired with. To pair a new device (such as the Pi), hold A+B, press and release reset, keep holding until the pairing pattern shows, then pair from that device.
 - Build with the current MakeCode editor (makecode.microbit.org); an old project may be pinned to an older editor/runtime.
+
+## Wi-Fi robots (ESP8266, Dec 2026)
+
+ESP8266 robots have no Bluetooth. They make their own Wi-Fi network (`STEMBOT-ESP-xxxx`) and run a WebSocket server at `ws://192.168.4.1:81`. Over it they speak the same lines as the cars above (`w s a d` with speed and optional `,l`/`,r`, `x`, `?`), with the same 250 ms watchdog, and send `D:0,0,0,0` every 150 ms. They answer `?` with `C:esp1.0,0,0,0,0`: the non-numeric version keeps wheel reversal in the app (no `r1`, no steps), and every option a micro:bit sensor needs is hidden.
+
+App side: `src/transport/WifiTransport.ts`, chosen per car by `transportFor(car.source)` (`source: 'wifi'`, deviceId = the `ws://` address). Added from Add car → "Add a Wi-Fi robot". Blocked by browsers on `https://` pages (mixed content), so it works in the Android app (mixed content + cleartext allowed for this) and on `http://localhost`. CSP `connect-src` allows `ws:`. Wiring and setup: [ESP8266_WIRING.md](ESP8266_WIRING.md).

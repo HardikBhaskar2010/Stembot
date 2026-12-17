@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Wi-Fi (ESP8266) robots speak plain ws:// on the local network (default 192.168.4.1, or any
+  address on a home network), so cleartext has to be allowed. The page's Content Security
+  Policy (connect-src 'self' ws:) is what keeps the app from loading anything remote.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

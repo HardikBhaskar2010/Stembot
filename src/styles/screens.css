@@ -253,6 +253,21 @@
   text-align: center;
 }
 
+.add__wifi {
+  display: grid;
+  gap: var(--s-3);
+  width: 100%;
+  text-align: left;
+}
+
+.add__wifi .add__note {
+  color: var(--ink-dim);
+}
+
+.add__wifi .add__note--error {
+  color: var(--danger);
+}
+
 /* ================= Drive ================= */
 .drive {
   display: flex;

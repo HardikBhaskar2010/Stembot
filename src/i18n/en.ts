@@ -82,6 +82,21 @@ export const en = {
     alreadyTitle: '{name} is already in your garage',
     alreadyBody: 'You can connect it from the garage.',
     toGarageShort: 'Go to garage',
+    wifiAction: 'Add a Wi-Fi robot (ESP8266)',
+  },
+  wifi: {
+    badge: 'Wi-Fi',
+    title: "Join the robot's Wi-Fi",
+    body: 'Switch the robot on. On this device, join the Wi-Fi called "STEMBOT-ESP-…" (password stembot123, unless you changed it). If the phone says it has no internet, choose Stay connected.',
+    addressLabel: 'Robot address',
+    addressHint: 'Leave it as 192.168.4.1 unless the robot joined your home Wi-Fi.',
+    badAddress: 'Type an address like 192.168.4.1',
+    connect: 'Connect',
+    blockedTitle: 'Wi-Fi robots need the app or a local page',
+    blockedBody:
+      'Browsers block Wi-Fi robots from https:// pages. Use the STEMBOT Control Android app, or run the app on this computer (npm run dev) and open http://localhost:5173.',
+    failedBody:
+      "Is this device on the robot's Wi-Fi (STEMBOT-ESP-…)? Is the robot switched on? Turning mobile data off can help.",
   },
   drive: {
     holdHint: 'Hold to drive. Let go to stop.',

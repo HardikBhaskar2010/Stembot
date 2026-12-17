@@ -6,7 +6,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 /**
  * Content Security Policy, injected only into the production build.
  * Dev mode needs inline scripts and a websocket for hot reload, so it is left out there.
- * No remote origins at all: the app makes no network calls after install.
+ * No remote origins: after install the app only talks to Wi-Fi robots on the local network (ws:).
  */
 const CSP = [
   "default-src 'self'",
@@ -14,7 +14,8 @@ const CSP = [
   "style-src 'self'",
   "img-src 'self' data:",
   "font-src 'self'",
-  "connect-src 'self'",
+  // ws: = Wi-Fi (ESP8266) robots on the local network, e.g. ws://192.168.4.1:81.
+  "connect-src 'self' ws:",
   "manifest-src 'self'",
   "worker-src 'self'",
   "object-src 'none'",

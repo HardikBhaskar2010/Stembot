@@ -43,6 +43,7 @@ export function CarCard({ car, enterDelay }: { car: SavedCar; enterDelay?: strin
       <div className="car-card__status">
         <StatusChip status={live.status} lifted={lifted} liftStops={car.stopWhenLifted} />
         {car.source === 'mock' && <span className="chip">{t('app.mockBadge')}</span>}
+        {car.source === 'wifi' && <span className="chip">{t('wifi.badge')}</span>}
       </div>
 
       <dl className="car-card__facts">

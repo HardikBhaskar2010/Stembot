@@ -3,7 +3,7 @@
  * never from navigator.bluetooth or the Capacitor plugin (enforced by ESLint).
  */
 
-export type TransportKind = 'web-bluetooth' | 'capacitor-ble' | 'mock';
+export type TransportKind = 'web-bluetooth' | 'capacitor-ble' | 'mock' | 'wifi';
 
 export type SupportResult =
   { ok: true } | { ok: false; reason: 'unsupported' | 'insecure' | 'bluetooth-off' };

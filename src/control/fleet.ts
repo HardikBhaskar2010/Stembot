@@ -9,8 +9,9 @@ import { useLive } from '../store/live';
 import { useNotify } from '../store/notify';
 import { useSettings } from '../store/settings';
 import {
-  getTransport,
+  transportFor,
   TransportError,
+  type CarSource,
   type CarConnection,
   type DeviceInfo,
   type ServiceDescription,
@@ -225,7 +226,7 @@ function handleLost(carId: string) {
 }
 
 async function pickAndBind(target: SavedCar): Promise<SavedCar> {
-  const transport = getTransport(target.source === 'mock');
+  const transport = transportFor(target.source);
   const picked: DeviceInfo = await transport.requestDevice();
   if (picked.id === target.deviceId) return target;
   const owner = useGarage.getState().cars.find((c) => c.deviceId === picked.id);
@@ -242,7 +243,7 @@ async function pickAndBind(target: SavedCar): Promise<SavedCar> {
 export async function connectCar(carId: string): Promise<void> {
   let c = car(carId);
   if (!c || sessions.has(carId) || connecting.has(carId)) return;
-  const transport = getTransport(c.source === 'mock');
+  const transport = transportFor(c.source);
   connecting.add(carId);
   useLive.getState().patch(carId, { status: 'connecting', error: null });
   try {
@@ -261,9 +262,11 @@ export async function connectCar(carId: string): Promise<void> {
       .getState()
       .patch(carId, { status: code === 'cancelled' ? 'offline' : 'failed', error: code });
     if (code !== 'cancelled') {
-      useNotify
-        .getState()
-        .toast({ tone: 'danger', title: t('add.failedTitle'), body: t('add.failedBody') });
+      useNotify.getState().toast({
+        tone: 'danger',
+        title: t('add.failedTitle'),
+        body: c.source === 'wifi' ? t('wifi.failedBody') : t('add.failedBody'),
+      });
     }
   } finally {
     connecting.delete(carId);
@@ -272,7 +275,7 @@ export async function connectCar(carId: string): Promise<void> {
 
 /** Used by the add-car flow: the device was just picked, connect it as this car. */
 export async function openSession(c: SavedCar): Promise<void> {
-  const transport = getTransport(c.source === 'mock');
+  const transport = transportFor(c.source);
   useLive.getState().patch(c.id, { status: 'connecting', error: null });
   const holder: { s?: Session } = {};
   const conn = await transport.connect(c.deviceId, {
@@ -543,7 +546,7 @@ export async function describeCar(carId: string): Promise<ServiceDescription[]> 
 }
 
 /** Disconnect every car from one source (used when mock mode is switched off). */
-export async function disconnectSource(source: 'real' | 'mock'): Promise<void> {
+export async function disconnectSource(source: CarSource): Promise<void> {
   const ids = useGarage
     .getState()
     .cars.filter((c) => c.source === source)

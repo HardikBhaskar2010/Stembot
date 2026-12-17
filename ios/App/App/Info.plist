@@ -8,6 +8,13 @@
 	<string>en</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>STEMBOT Control uses Bluetooth to connect to and drive your robot cars.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>STEMBOT Control connects to Wi-Fi robots on your local network to drive them.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>CFBundleDisplayName</key>
         <string>STEMBOT Control</string>
 	<key>CFBundleExecutable</key>

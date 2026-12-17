@@ -8,6 +8,7 @@ import {
   SearchX,
   ShieldAlert,
   Sparkles,
+  Wifi,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { goBack, navigate } from '../app/router';
@@ -24,7 +25,11 @@ import { useNotify } from '../store/notify';
 import { useSettings } from '../store/settings';
 import {
   getTransport,
+  normalizeWifiAddress,
   TransportError,
+  WIFI_DEFAULT_HOST,
+  wifiAddressLabel,
+  wifiBlockedByPage,
   type DeviceInfo,
   type TransportErrorCode,
 } from '../transport';
@@ -37,6 +42,7 @@ type Step =
   | { name: 'power' }
   | { name: 'picking' }
   | { name: 'connecting' }
+  | { name: 'wifi' }
   | { name: 'naming'; car: SavedCar }
   | { name: 'problem'; problem: Problem; existing?: SavedCar };
 
@@ -52,10 +58,15 @@ export function AddCar() {
       .checkSupport()
       .then((r) => {
         if (!alive || r.ok) return;
-        setStep({
-          name: 'problem',
-          problem: r.reason === 'bluetooth-off' ? 'bluetooth-off' : r.reason,
-        });
+        // Only replace the first screen: the user may already be adding a Wi-Fi robot.
+        setStep((cur) =>
+          cur.name === 'power'
+            ? {
+                name: 'problem',
+                problem: r.reason === 'bluetooth-off' ? 'bluetooth-off' : r.reason,
+              }
+            : cur,
+        );
       });
     return () => {
       alive = false;
@@ -133,8 +144,23 @@ export function AddCar() {
             <Button variant="primary" size="lg" block onClick={() => void find()}>
               {t('add.step1Action')}
             </Button>
+            <Button
+              variant="quiet"
+              block
+              icon={<Wifi size={18} aria-hidden="true" />}
+              onClick={() => setStep({ name: 'wifi' })}
+            >
+              {t('add.wifiAction')}
+            </Button>
             {cars.length === 0 && mock && <p className="add__note">{t('app.mockBadge')}</p>}
           </StepPanel>
+        )}
+
+        {step.name === 'wifi' && (
+          <WifiStep
+            onAdded={(car) => setStep({ name: 'naming', car })}
+            onAlready={(existing) => setStep({ name: 'problem', problem: 'already', existing })}
+          />
         )}
 
         {step.name === 'picking' && (
@@ -163,7 +189,13 @@ export function AddCar() {
 
         {step.name === 'naming' && <NameStep car={step.car} />}
 
-        {step.name === 'problem' && <ProblemPanel step={step} onRetry={() => void find()} />}
+        {step.name === 'problem' && (
+          <ProblemPanel
+            step={step}
+            onRetry={() => void find()}
+            onWifi={() => setStep({ name: 'wifi' })}
+          />
+        )}
       </div>
     </main>
   );
@@ -260,12 +292,122 @@ function NameStep({ car }: { car: SavedCar }) {
   );
 }
 
+/** Wi-Fi (ESP8266) robots: no system chooser, the user types the robot's address. */
+function WifiStep({
+  onAdded,
+  onAlready,
+}: {
+  onAdded: (car: SavedCar) => void;
+  onAlready: (existing: SavedCar) => void;
+}) {
+  const [address, setAddress] = useState(WIFI_DEFAULT_HOST);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (wifiBlockedByPage()) {
+    return (
+      <StepPanel
+        icon={<Lock size={32} aria-hidden="true" />}
+        title={t('wifi.blockedTitle')}
+        body={t('wifi.blockedBody')}
+      >
+        <Button
+          variant="quiet"
+          block
+          onClick={() => navigate({ name: 'garage' }, { replace: true })}
+        >
+          {t('add.toGarageShort')}
+        </Button>
+      </StepPanel>
+    );
+  }
+
+  const connect = async () => {
+    const url = normalizeWifiAddress(address);
+    if (!url) {
+      setError(t('wifi.badAddress'));
+      return;
+    }
+    const existing = useGarage.getState().cars.find((c) => c.deviceId === url);
+    if (existing) {
+      onAlready(existing);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const garage = useGarage.getState();
+    const car = garage.addCar({
+      name: `Robot ${String.fromCharCode(65 + Math.min(25, garage.cars.length))}`,
+      color: nextFreeColor(garage.cars),
+      deviceId: url,
+      deviceName: `ESP robot ${wifiAddressLabel(url)}`,
+      source: 'wifi',
+    });
+    try {
+      await openSession(car);
+      onAdded(car);
+    } catch {
+      garage.removeCar(car.id);
+      setError(`${t('add.failedTitle')}. ${t('wifi.failedBody')}`);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <StepPanel
+      icon={<Wifi size={34} aria-hidden="true" />}
+      title={t('wifi.title')}
+      body={t('wifi.body')}
+    >
+      <form
+        className="add__wifi"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!busy) void connect();
+        }}
+      >
+        <label className="field">
+          <span className="field__label">{t('wifi.addressLabel')}</span>
+          <input
+            className="input"
+            value={address}
+            inputMode="url"
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            maxLength={80}
+            onChange={(e) => {
+              setAddress(e.target.value);
+              setError(null);
+            }}
+            aria-describedby="wifi-hint"
+            aria-invalid={error ? true : undefined}
+          />
+        </label>
+        <p id="wifi-hint" className="add__note">
+          {t('wifi.addressHint')}
+        </p>
+        {error && (
+          <p className="add__note add__note--error" role="alert">
+            {error}
+          </p>
+        )}
+        <Button type="submit" variant="primary" size="lg" block disabled={busy}>
+          {busy ? t('add.connecting') : t('wifi.connect')}
+        </Button>
+      </form>
+    </StepPanel>
+  );
+}
+
 function ProblemPanel({
   step,
   onRetry,
+  onWifi,
 }: {
   step: Extract<Step, { name: 'problem' }>;
   onRetry: () => void;
+  onWifi: () => void;
 }) {
   const toast = useNotify((s) => s.toast);
   const p = step.problem;
@@ -294,6 +436,9 @@ function ProblemPanel({
           }}
         >
           {t('add.copyLink')}
+        </Button>
+        <Button variant="quiet" block icon={<Wifi size={18} aria-hidden="true" />} onClick={onWifi}>
+          {t('add.wifiAction')}
         </Button>
         <Button
           variant="quiet"

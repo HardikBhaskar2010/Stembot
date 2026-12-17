@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { clampObstacle, clampSpeed } from '../protocol/commands';
 import { SPEED_DEFAULT } from '../protocol/constants';
+import type { CarSource } from '../transport';
 
 export const CAR_COLORS = [
   { id: 'cyan', label: 'Cyan', value: '#3EE6FF' },
@@ -25,8 +26,11 @@ export interface SavedCar {
   inGroup: boolean;
   deviceId: string;
   deviceName: string;
-  /** Which transport found it, so mock cars never mix with real ones. */
-  source: 'real' | 'mock';
+  /**
+   * Which transport it uses, so mock cars never mix with real ones. 'real' = Bluetooth
+   * micro:bit, 'wifi' = ESP8266 robot (deviceId is its ws:// address).
+   */
+  source: CarSource;
   addedAt: number;
   lastDistanceCm: number | null;
   lastSeenAt: number | null;
@@ -207,7 +211,7 @@ export function canUseObstacleStop(car: SavedCar): boolean {
   return car.caps?.hasUltrasonic !== false;
 }
 
-function isSavedCar(x: unknown): x is SavedCar {
+export function isSavedCar(x: unknown): x is SavedCar {
   if (!x || typeof x !== 'object') return false;
   const c = x as Record<string, unknown>;
   return (
@@ -217,7 +221,7 @@ function isSavedCar(x: unknown): x is SavedCar {
     typeof c.speed === 'number' &&
     typeof c.reversed === 'boolean' &&
     CAR_COLORS.some((k) => k.id === c.color) &&
-    (c.source === 'real' || c.source === 'mock') &&
+    (c.source === 'real' || c.source === 'mock' || c.source === 'wifi') &&
     Array.isArray(c.drops)
   );
 }

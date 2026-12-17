@@ -1,9 +1,10 @@
 # STEMBOT Control
 
-Drive STEMBOT micro:bit robot cars over Bluetooth, one car or a group. One React + TypeScript codebase ships as an installable web app (PWA, Web Bluetooth) and as Android and iOS apps (Capacitor + native BLE).
+Drive STEMBOT micro:bit robot cars over Bluetooth, and ESP8266 robots over Wi-Fi, one at a time or as a group. One React + TypeScript codebase ships as an installable web app (PWA, Web Bluetooth) and as Android and iOS apps (Capacitor + native BLE).
 
 - Design spec: [docs/DESIGN.md](docs/DESIGN.md) · Product facts: [PRODUCT.md](PRODUCT.md)
 - Car firmware v2.0 (MakeCode): `stembot_fw_boardA.ts`, `stembot_fw_boardB.ts`
+- Wi-Fi robot (ESP8266 NodeMCU + L298N): firmware `esp8266/stembot_esp8266/`, wiring and setup [docs/ESP8266_WIRING.md](docs/ESP8266_WIRING.md)
 - Car protocol: [docs/PROTOCOL.md](docs/PROTOCOL.md) · Firmware ideas: [docs/FIRMWARE_SUGGESTIONS.md](docs/FIRMWARE_SUGGESTIONS.md)
 - Real-car test checklist: [docs/TEST_CHECKLIST.md](docs/TEST_CHECKLIST.md)
 - Screenshots (mock cars): [docs/screenshots](docs/screenshots)
