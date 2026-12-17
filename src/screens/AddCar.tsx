@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  Bluetooth,
   BluetoothOff,
   Copy,
   Globe,
@@ -10,7 +11,7 @@ import {
   Sparkles,
   Wifi,
 } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { goBack, navigate } from '../app/router';
 import { openSession } from '../control/fleet';
 import { t } from '../i18n/en';
@@ -39,39 +40,29 @@ import { Button, IconButton } from '../ui/primitives';
 type Problem = TransportErrorCode | 'insecure' | 'already';
 
 type Step =
+  | { name: 'choose' }
   | { name: 'power' }
   | { name: 'picking' }
   | { name: 'connecting' }
-  | { name: 'wifi' }
+  | { name: 'wifi'; searching: boolean; error?: string }
   | { name: 'naming'; car: SavedCar }
   | { name: 'problem'; problem: Problem; existing?: SavedCar };
 
 export function AddCar() {
   const mock = useSettings((s) => s.mockMode);
-  const cars = useGarage((s) => s.cars);
-  const [step, setStep] = useState<Step>({ name: 'power' });
+  const [step, setStep] = useState<Step>({ name: 'choose' });
 
-  // Check support up front so unsupported browsers see the alternative immediately.
-  useEffect(() => {
-    let alive = true;
-    void getTransport(mock)
-      .checkSupport()
-      .then((r) => {
-        if (!alive || r.ok) return;
-        // Only replace the first screen: the user may already be adding a Wi-Fi robot.
-        setStep((cur) =>
-          cur.name === 'power'
-            ? {
-                name: 'problem',
-                problem: r.reason === 'bluetooth-off' ? 'bluetooth-off' : r.reason,
-              }
-            : cur,
-        );
-      });
-    return () => {
-      alive = false;
-    };
-  }, [mock]);
+  // Bluetooth chosen: check support first so unsupported browsers see the alternative at once.
+  const chooseBluetooth = async () => {
+    setStep({ name: 'power' });
+    const r = await getTransport(mock).checkSupport();
+    if (r.ok) return;
+    setStep((cur) =>
+      cur.name === 'power'
+        ? { name: 'problem', problem: r.reason === 'bluetooth-off' ? 'bluetooth-off' : r.reason }
+        : cur,
+    );
+  };
 
   const find = async () => {
     const transport = getTransport(mock);
@@ -109,7 +100,18 @@ export function AddCar() {
     }
   };
 
-  const stepNo = step.name === 'naming' ? 3 : step.name === 'power' ? 1 : 2;
+  /** Wi-Fi chosen: look for a robot at its own network's address straight away. */
+  const chooseWifi = async () => {
+    if (wifiBlockedByPage()) {
+      setStep({ name: 'wifi', searching: false });
+      return;
+    }
+    setStep({ name: 'wifi', searching: true });
+    const r = await addWifiRobot(WIFI_DEFAULT_HOST);
+    setStep((cur) => (cur.name === 'wifi' && cur.searching ? afterWifi(r) : cur));
+  };
+
+  const stepNo = step.name === 'naming' ? 3 : step.name === 'choose' ? 1 : 2;
 
   return (
     <main className="screen add">
@@ -135,6 +137,34 @@ export function AddCar() {
           </ol>
         )}
 
+        {step.name === 'choose' && (
+          <section className="state add__panel">
+            <h2>{t('add.chooseTitle')}</h2>
+            <p>{t('add.chooseBody')}</p>
+            <div className="add__choices">
+              <button
+                type="button"
+                className="add__choice glass glass-i"
+                onClick={() => void chooseBluetooth()}
+              >
+                <Bluetooth size={30} aria-hidden="true" />
+                <span className="add__choice-title">{t('add.chooseBluetooth')}</span>
+                <span className="add__choice-sub">{t('add.chooseBluetoothSub')}</span>
+              </button>
+              <button
+                type="button"
+                className="add__choice glass glass-i"
+                onClick={() => void chooseWifi()}
+              >
+                <Wifi size={30} aria-hidden="true" />
+                <span className="add__choice-title">{t('add.chooseWifi')}</span>
+                <span className="add__choice-sub">{t('add.chooseWifiSub')}</span>
+              </button>
+            </div>
+            {mock && <p className="add__note">{t('app.mockBadge')}</p>}
+          </section>
+        )}
+
         {step.name === 'power' && (
           <StepPanel
             icon={<Power size={34} aria-hidden="true" />}
@@ -144,22 +174,18 @@ export function AddCar() {
             <Button variant="primary" size="lg" block onClick={() => void find()}>
               {t('add.step1Action')}
             </Button>
-            <Button
-              variant="quiet"
-              block
-              icon={<Wifi size={18} aria-hidden="true" />}
-              onClick={() => setStep({ name: 'wifi' })}
-            >
-              {t('add.wifiAction')}
+            <Button variant="quiet" block onClick={() => setStep({ name: 'choose' })}>
+              {t('add.otherKind')}
             </Button>
-            {cars.length === 0 && mock && <p className="add__note">{t('app.mockBadge')}</p>}
           </StepPanel>
         )}
 
         {step.name === 'wifi' && (
           <WifiStep
-            onAdded={(car) => setStep({ name: 'naming', car })}
-            onAlready={(existing) => setStep({ name: 'problem', problem: 'already', existing })}
+            key={`${step.searching}-${step.error ?? ''}`}
+            searching={step.searching}
+            initialError={step.error}
+            onResult={(r) => setStep(afterWifi(r))}
           />
         )}
 
@@ -190,11 +216,7 @@ export function AddCar() {
         {step.name === 'naming' && <NameStep car={step.car} />}
 
         {step.name === 'problem' && (
-          <ProblemPanel
-            step={step}
-            onRetry={() => void find()}
-            onWifi={() => setStep({ name: 'wifi' })}
-          />
+          <ProblemPanel step={step} onRetry={() => void find()} onWifi={() => void chooseWifi()} />
         )}
       </div>
     </main>
@@ -292,17 +314,56 @@ function NameStep({ car }: { car: SavedCar }) {
   );
 }
 
-/** Wi-Fi (ESP8266) robots: no system chooser, the user types the robot's address. */
+type WifiResult =
+  | { kind: 'added'; car: SavedCar }
+  | { kind: 'already'; existing: SavedCar }
+  | { kind: 'error'; message: string };
+
+function afterWifi(r: WifiResult): Step {
+  if (r.kind === 'added') return { name: 'naming', car: r.car };
+  if (r.kind === 'already') return { name: 'problem', problem: 'already', existing: r.existing };
+  return { name: 'wifi', searching: false, error: r.message };
+}
+
+/** Save a Wi-Fi robot at this address and connect; removes it again if it can't be reached. */
+async function addWifiRobot(address: string): Promise<WifiResult> {
+  const url = normalizeWifiAddress(address);
+  if (!url) return { kind: 'error', message: t('wifi.badAddress') };
+  const existing = useGarage.getState().cars.find((c) => c.deviceId === url);
+  if (existing) return { kind: 'already', existing };
+  const garage = useGarage.getState();
+  const car = garage.addCar({
+    name: `Robot ${String.fromCharCode(65 + Math.min(25, garage.cars.length))}`,
+    color: nextFreeColor(garage.cars),
+    deviceId: url,
+    deviceName: `ESP robot ${wifiAddressLabel(url)}`,
+    source: 'wifi',
+  });
+  try {
+    await openSession(car);
+    return { kind: 'added', car };
+  } catch {
+    garage.removeCar(car.id);
+    return {
+      kind: 'error',
+      message: t('wifi.notFound', { address: wifiAddressLabel(url) }),
+    };
+  }
+}
+
+/** Wi-Fi (ESP8266) robots: no system chooser. Searches the default address, then asks for one. */
 function WifiStep({
-  onAdded,
-  onAlready,
+  searching,
+  initialError,
+  onResult,
 }: {
-  onAdded: (car: SavedCar) => void;
-  onAlready: (existing: SavedCar) => void;
+  searching: boolean;
+  initialError?: string;
+  onResult: (r: WifiResult) => void;
 }) {
   const [address, setAddress] = useState(WIFI_DEFAULT_HOST);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError ?? null);
 
   if (wifiBlockedByPage()) {
     return (
@@ -322,35 +383,30 @@ function WifiStep({
     );
   }
 
+  if (searching) {
+    return (
+      <StepPanel
+        icon={<BrandMark size={56} tile={false} motion="search" />}
+        title={t('wifi.searchingTitle')}
+        body={t('wifi.body')}
+      >
+        <p className="add__wait" role="status">
+          {t('wifi.searching', { address: WIFI_DEFAULT_HOST })}
+        </p>
+      </StepPanel>
+    );
+  }
+
   const connect = async () => {
-    const url = normalizeWifiAddress(address);
-    if (!url) {
-      setError(t('wifi.badAddress'));
-      return;
-    }
-    const existing = useGarage.getState().cars.find((c) => c.deviceId === url);
-    if (existing) {
-      onAlready(existing);
-      return;
-    }
     setBusy(true);
     setError(null);
-    const garage = useGarage.getState();
-    const car = garage.addCar({
-      name: `Robot ${String.fromCharCode(65 + Math.min(25, garage.cars.length))}`,
-      color: nextFreeColor(garage.cars),
-      deviceId: url,
-      deviceName: `ESP robot ${wifiAddressLabel(url)}`,
-      source: 'wifi',
-    });
-    try {
-      await openSession(car);
-      onAdded(car);
-    } catch {
-      garage.removeCar(car.id);
-      setError(`${t('add.failedTitle')}. ${t('wifi.failedBody')}`);
+    const r = await addWifiRobot(address);
+    if (r.kind === 'error') {
+      setError(r.message);
       setBusy(false);
+      return;
     }
+    onResult(r);
   };
 
   return (

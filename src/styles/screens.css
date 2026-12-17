@@ -253,6 +253,36 @@
   text-align: center;
 }
 
+.add__choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--s-3);
+  width: 100%;
+  max-width: 420px;
+  margin-inline: auto;
+}
+
+.add__choice {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-2);
+  padding: var(--s-5) var(--s-4);
+  border-radius: var(--r-card);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+}
+
+.add__choice-title {
+  font-weight: 600;
+  font-size: var(--fs-md, 1rem);
+}
+
+.add__choice-sub {
+  color: var(--ink-dim);
+  font-size: var(--fs-sm);
+}
+
 .add__wifi {
   display: grid;
   gap: var(--s-3);

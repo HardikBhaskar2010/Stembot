@@ -10,6 +10,8 @@ test.describe('first run and screens', () => {
     await axe(page, info, 'garage-empty');
 
     await page.getByRole('button', { name: 'Add your first car' }).click();
+    await expect(page.getByRole('heading', { name: 'What are you adding?' })).toBeVisible();
+    await page.getByRole('button', { name: /Bluetooth car/ }).click();
     await expect(page.getByRole('heading', { name: 'Switch the car on' })).toBeVisible();
     await shot(page, info, '02-add-step1');
     await axe(page, info, 'add-step1');
@@ -76,6 +78,7 @@ test.describe('first run and screens', () => {
     await fresh(page);
     await page.goto('/?mock=1#/add');
     await mock(page).nextPick('cancel');
+    await page.getByRole('button', { name: /Bluetooth car/ }).click();
     await page.getByRole('button', { name: 'Find my car' }).click();
     await expect(page.getByRole('heading', { name: 'No car picked' })).toBeVisible();
     await shot(page, info, '11-add-cancelled');
@@ -98,11 +101,13 @@ test.describe('first run and screens', () => {
     // The mock chooser cycles through 4 cars; pick until we land on the first again.
     for (let i = 0; i < 3; i++) {
       await page.goto('/?mock=1#/add');
+      await page.getByRole('button', { name: /Bluetooth car/ }).click();
       await page.getByRole('button', { name: 'Find my car' }).click();
       await expect(page.getByRole('heading', { name: 'Name it' })).toBeVisible();
       await page.getByRole('button', { name: 'Save to garage' }).click();
     }
     await page.goto('/?mock=1#/add');
+    await page.getByRole('button', { name: /Bluetooth car/ }).click();
     await page.getByRole('button', { name: 'Find my car' }).click();
     await expect(page.getByRole('heading', { name: /is already in your garage/ })).toBeVisible();
   });
@@ -112,6 +117,7 @@ test.describe('first run and screens', () => {
       Object.defineProperty(navigator, 'bluetooth', { value: undefined, configurable: true });
     });
     await page.goto('/#/add');
+    await page.getByRole('button', { name: /Bluetooth car/ }).click();
     await expect(
       page.getByRole('heading', { name: "This browser can't use Bluetooth" }),
     ).toBeVisible();

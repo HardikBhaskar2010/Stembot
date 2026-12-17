@@ -83,6 +83,13 @@ export const en = {
     alreadyBody: 'You can connect it from the garage.',
     toGarageShort: 'Go to garage',
     wifiAction: 'Add a Wi-Fi robot (ESP8266)',
+    chooseTitle: 'What are you adding?',
+    chooseBody: 'micro:bit cars connect over Bluetooth. ESP8266 robots connect over Wi-Fi.',
+    chooseBluetooth: 'Bluetooth car',
+    chooseBluetoothSub: 'micro:bit',
+    chooseWifi: 'Wi-Fi robot',
+    chooseWifiSub: 'ESP8266 NodeMCU',
+    otherKind: 'Adding a Wi-Fi robot instead?',
   },
   wifi: {
     badge: 'Wi-Fi',
@@ -92,6 +99,10 @@ export const en = {
     addressHint: 'Leave it as 192.168.4.1 unless the robot joined your home Wi-Fi.',
     badAddress: 'Type an address like 192.168.4.1',
     connect: 'Connect',
+    searchingTitle: 'Looking for your robot',
+    searching: 'Searching at {address}…',
+    notFound:
+      "No robot answered at {address}. Is this device on the robot's Wi-Fi (STEMBOT-ESP-…) and is the robot on? Turning mobile data off can help. Then tap Connect.",
     blockedTitle: 'Wi-Fi robots need the app or a local page',
     blockedBody:
       'Browsers block Wi-Fi robots from https:// pages. Use the STEMBOT Control Android app, or run the app on this computer (npm run dev) and open http://localhost:5173.',

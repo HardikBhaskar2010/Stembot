@@ -90,6 +90,7 @@ export function mock(page: Page) {
 /** Garage empty -> add -> name -> (start driving | save). */
 export async function addCar(page: Page, name: string, then: 'drive' | 'garage') {
   await page.goto('/?mock=1#/add');
+  await page.getByRole('button', { name: /Bluetooth car/ }).click();
   await page.getByRole('button', { name: 'Find my car' }).click();
   await expect(page.getByRole('heading', { name: 'Name it' })).toBeVisible();
   await page.getByLabel('Car name').fill(name);
